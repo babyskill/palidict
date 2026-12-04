@@ -554,12 +554,6 @@ abstract class AppLocalizations {
   /// **'Nghe Kinh Phật — Nghe & Đọc Trọn 5 Bộ Kinh Nikāya'**
   String get cungTuTagline;
 
-  /// Badge indicating companion community project
-  ///
-  /// In vi, this message translates to:
-  /// **'Hệ sinh thái Giác Ngộ'**
-  String get cungTuBadge;
-
   /// Short description of Cùng Tu
   ///
   /// In vi, this message translates to:
@@ -589,12 +583,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tải về nghe offline, không cần mạng'**
   String get cungTuFeatureOffline;
-
-  /// Feature bullet for free and ad-free experience
-  ///
-  /// In vi, this message translates to:
-  /// **'Hoàn toàn miễn phí, không quảng cáo'**
-  String get cungTuFeatureFree;
 
   /// Section header for cross-reference note
   ///

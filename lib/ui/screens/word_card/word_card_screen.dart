@@ -179,28 +179,11 @@ class _WordCardScreenState extends State<WordCardScreen> {
     final primary = data.primarySense;
     final lemma = data.lemmaClean;
     final isEn = Localizations.localeOf(context).languageCode == 'en';
-    final bool isLoadingAudio = _audioService.state == AudioState.loading &&
-        _audioService.currentLemma == lemma;
-    final bool isPlayingAudio = _audioService.state == AudioState.playing &&
-        _audioService.currentLemma == lemma;
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: widget.automaticallyImplyLeading,
         title: Text(lemma),
-        actions: [
-          IconButton(
-            tooltip: isLoadingAudio
-                ? l10n.audioLoading
-                : (isPlayingAudio ? l10n.audioPlaying : l10n.listenAudio),
-            onPressed: isLoadingAudio
-                ? null
-                : () {
-                    _audioService.playAudio(lemma);
-                  },
-            icon: _buildAudioIcon(theme),
-          ),
-        ],
       ),
       body: Center(
         child: ConstrainedBox(

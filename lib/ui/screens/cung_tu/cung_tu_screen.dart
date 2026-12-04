@@ -79,21 +79,6 @@ class CungTuScreen extends StatelessWidget {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    l10n.cungTuBadge,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -153,12 +138,6 @@ class CungTuScreen extends StatelessWidget {
                     context,
                     icon: Icons.offline_pin_outlined,
                     text: l10n.cungTuFeatureOffline,
-                  ),
-                  const SizedBox(height: 12),
-                  _buildBullet(
-                    context,
-                    icon: Icons.favorite_border_outlined,
-                    text: l10n.cungTuFeatureFree,
                   ),
                 ],
               ),

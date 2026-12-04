@@ -275,9 +275,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Listen to the discourses — read & hear the complete five Nikāya collections';
 
   @override
-  String get cungTuBadge => 'Giac Ngo ecosystem';
-
-  @override
   String get cungTuDescription =>
       'Cùng Tu is an app for listening to and reading the Nikāya discourses: 750+ suttas with 388 hours of Southern Vietnamese narration, and bilingual Pāḷi–Vietnamese reading in Ven. Thích Minh Châu\'s translation. Cùng Tu and this dictionary belong to the same non-commercial community project.';
 
@@ -294,9 +291,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cungTuFeatureOffline => 'Download suttas and listen offline';
-
-  @override
-  String get cungTuFeatureFree => 'Completely free, no ads';
 
   @override
   String get cungTuCrossReferenceTitle => 'A study companion';

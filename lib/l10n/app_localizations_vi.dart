@@ -274,9 +274,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Nghe Kinh Phật — Nghe & Đọc Trọn 5 Bộ Kinh Nikāya';
 
   @override
-  String get cungTuBadge => 'Hệ sinh thái Giác Ngộ';
-
-  @override
   String get cungTuDescription =>
       'Cùng Tu là ứng dụng nghe và đọc Kinh Phật Nikāya: hơn 750 bài kinh với 388 giờ giọng đọc miền Nam, đọc song ngữ Pāḷi–Việt theo bản dịch của HT Thích Minh Châu. Cùng Tu và từ điển này cùng thuộc một dự án cộng đồng phi thương mại.';
 
@@ -293,9 +290,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cungTuFeatureOffline => 'Tải về nghe offline, không cần mạng';
-
-  @override
-  String get cungTuFeatureFree => 'Hoàn toàn miễn phí, không quảng cáo';
 
   @override
   String get cungTuCrossReferenceTitle => 'Đồng hành tu học';

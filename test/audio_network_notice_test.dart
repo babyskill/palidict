@@ -70,7 +70,7 @@ void main() {
 
       // Loading state active: spinner visible, label switches to audioLoading
       expect(find.text('Đang tải âm thanh…'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsNWidgets(2)); // Button & AppBar icon
+      expect(find.byType(CircularProgressIndicator), findsOneWidget); // In-card button icon only
 
       // Verify button is disabled against double taps (onPressed is null)
       final outlinedBtn = tester.widget<OutlinedButton>(
@@ -227,30 +227,20 @@ void main() {
       expect(find.text('Đang phát...'), findsOneWidget);
     });
 
-    testWidgets('6. AppBar speaker icon has identical loading, disabled, and error behavior', (tester) async {
-      final audioService = AudioPlayerService(
-        customLoader: (_) async {
-          throw Exception('AppBar network error');
-        },
-      );
+    testWidgets('6. Exactly ONE pronunciation listen control on word card (in-card button, no AppBar icon)', (tester) async {
+      final audioService = AudioPlayerService();
 
       await pumpWordCard(tester, buildTestWidget(audioService: audioService));
 
-      // Find AppBar icon button
-      final iconFinder = find.byWidgetPredicate(
+      // Assert no AppBar audio IconButton exists
+      final appBarIconFinder = find.byWidgetPredicate(
         (widget) => widget is IconButton && widget.tooltip == 'Nghe phát âm',
       );
-      expect(iconFinder, findsOneWidget);
+      expect(appBarIconFinder, findsNothing);
 
-      await tester.tap(iconFinder);
-      await tester.pump();
-
-      // Error snackbar renders
-      expect(
-        find.text('Không phát được âm thanh. Kiểm tra kết nối mạng rồi thử lại.'),
-        findsOneWidget,
-      );
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      // In-card listen button is present
+      expect(find.text('Nghe phát âm'), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsOneWidget);
     });
 
     testWidgets('7. English locale renders correct localized notices', (tester) async {

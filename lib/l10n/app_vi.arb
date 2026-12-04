@@ -349,10 +349,6 @@
   "@cungTuTagline": {
     "description": "Tagline for Cùng Tu app"
   },
-  "cungTuBadge": "Hệ sinh thái Giác Ngộ",
-  "@cungTuBadge": {
-    "description": "Badge indicating companion community project"
-  },
   "cungTuDescription": "Cùng Tu là ứng dụng nghe và đọc Kinh Phật Nikāya: hơn 750 bài kinh với 388 giờ giọng đọc miền Nam, đọc song ngữ Pāḷi–Việt theo bản dịch của HT Thích Minh Châu. Cùng Tu và từ điển này cùng thuộc một dự án cộng đồng phi thương mại.",
   "@cungTuDescription": {
     "description": "Short description of Cùng Tu"
@@ -372,10 +368,6 @@
   "cungTuFeatureOffline": "Tải về nghe offline, không cần mạng",
   "@cungTuFeatureOffline": {
     "description": "Feature bullet for offline listening"
-  },
-  "cungTuFeatureFree": "Hoàn toàn miễn phí, không quảng cáo",
-  "@cungTuFeatureFree": {
-    "description": "Feature bullet for free and ad-free experience"
   },
   "cungTuCrossReferenceTitle": "Đồng hành tu học",
   "@cungTuCrossReferenceTitle": {

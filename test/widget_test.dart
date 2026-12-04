@@ -83,7 +83,7 @@ void main() {
     // Verify header and title
     expect(find.text('Ứng dụng Cùng Tu'), findsOneWidget);
     expect(find.text('Nghe Kinh Phật — Nghe & Đọc Trọn 5 Bộ Kinh Nikāya'), findsOneWidget);
-    expect(find.text('Hệ sinh thái Giác Ngộ'), findsOneWidget);
+    expect(find.text('Hệ sinh thái Giác Ngộ'), findsNothing);
 
     // Verify description
     expect(
@@ -93,7 +93,7 @@ void main() {
       findsOneWidget,
     );
 
-    // Verify 4 feature bullets
+    // Verify 3 feature bullets (claim line removed)
     expect(
       find.text('Nghe trọn 5 bộ Kinh Nikāya — hơn 750 bài, 388 giờ giọng đọc miền Nam'),
       findsOneWidget,
@@ -103,7 +103,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tải về nghe offline, không cần mạng'), findsOneWidget);
-    expect(find.text('Hoàn toàn miễn phí, không quảng cáo'), findsOneWidget);
+    expect(find.text('Hoàn toàn miễn phí, không quảng cáo'), findsNothing);
 
     // Scroll down to reveal cross-reference note and action button
     await tester.drag(find.byType(ListView), const Offset(0, -600));
