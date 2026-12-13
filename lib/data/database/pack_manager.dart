@@ -142,6 +142,11 @@ class PackManager extends ChangeNotifier {
   double _downloadProgress = 0.0;
   String? _statusMessage;
   PackErrorDetails? _lastError;
+  static const Duration defaultDownloadRequestTimeout = Duration(seconds: 30);
+  static const Duration defaultDownloadStreamTimeout = Duration(seconds: 30);
+
+  Duration downloadRequestTimeout = defaultDownloadRequestTimeout;
+  Duration downloadStreamTimeout = defaultDownloadStreamTimeout;
   http.Client? _downloadClient;
   http.Client? clientOverride;
   AssetPackService assetPackService = const AssetPackService();
@@ -435,8 +440,18 @@ class PackManager extends ChangeNotifier {
           _coreStatus = PackStatus.extracting;
           notifyListeners();
 
-          await padFile.copy(corePath);
-          await _verifyAndSwitchToCore(corePath);
+          final tempPath = '$corePath.tmp';
+          final tempFile = File(tempPath);
+          if (tempFile.existsSync()) tempFile.deleteSync();
+
+          await padFile.copy(tempPath);
+          await _verifyAndSwitchToCore(tempPath);
+
+          final coreFile = File(corePath);
+          if (coreFile.existsSync()) coreFile.deleteSync();
+          await tempFile.rename(corePath);
+
+          await _openDatabaseFile(corePath);
           _coreStatus = PackStatus.installed;
           _isCoreActive = true;
           _statusMessage = null;
@@ -471,7 +486,7 @@ class PackManager extends ChangeNotifier {
         IOSink? gzSink;
         try {
           final request = http.Request('GET', Uri.parse(currentUrl));
-          final response = await httpClient.send(request);
+          final response = await httpClient.send(request).timeout(downloadRequestTimeout);
 
           if (response.statusCode != 200) {
             lastHttpStatus = response.statusCode;
@@ -479,13 +494,26 @@ class PackManager extends ChangeNotifier {
             continue;
           }
 
+          if (response.contentLength != null &&
+              response.contentLength! > PackManifest.coreExpectedDownloadBytes) {
+            await response.stream.listen((_) {}).cancel();
+            throw PackVerificationException(
+              'Download size exceeds maximum allowed (${response.contentLength} > ${PackManifest.coreExpectedDownloadBytes} bytes)',
+            );
+          }
+
           final contentLength = response.contentLength ?? PackManifest.coreExpectedDownloadBytes;
           int received = 0;
           gzSink = gzTempFile.openWrite();
 
-          await for (final chunk in response.stream) {
-            gzSink.add(chunk);
+          await for (final chunk in response.stream.timeout(downloadStreamTimeout)) {
             received += chunk.length;
+            if (received > PackManifest.coreExpectedDownloadBytes) {
+              throw PackVerificationException(
+                'Download size exceeds maximum allowed ($received > ${PackManifest.coreExpectedDownloadBytes} bytes)',
+              );
+            }
+            gzSink.add(chunk);
             if (contentLength > 0) {
               _downloadProgress = (received / contentLength).clamp(0.0, 1.0);
               notifyListeners();
@@ -535,10 +563,11 @@ class PackManager extends ChangeNotifier {
           if (gzTempFile.existsSync()) {
             gzTempFile.deleteSync();
           }
-          if (e is StateError && (e.message.contains('mismatch') || e.message.contains('size'))) {
+          if (e is PackVerificationException ||
+              (e is StateError && (e.message.contains('mismatch') || e.message.contains('size')))) {
             hasMismatch = true;
           }
-          lastFailureReason = e.toString();
+          lastFailureReason = e is StateError ? e.message : e.toString();
         }
       }
 
@@ -688,23 +717,35 @@ class PackManager extends ChangeNotifier {
     final tempFile = File(tempPath);
     if (tempFile.existsSync()) tempFile.deleteSync();
 
-    final input = gzFile.openRead();
-    final output = tempFile.openWrite();
+    IOSink? output;
+    try {
+      final input = gzFile.openRead();
+      output = tempFile.openWrite();
 
-    await input.transform(gzip.decoder).pipe(output);
-    await output.flush();
-    await output.close();
+      await input.transform(gzip.decoder).pipe(output);
+      await output.flush();
+      await output.close();
+      output = null;
+    } catch (_) {
+      if (output != null) {
+        try {
+          await output.close();
+        } catch (_) {}
+      }
+      if (tempFile.existsSync()) tempFile.deleteSync();
+      rethrow;
+    }
 
     // Verify uncompressed byte count against manifest
     final decompressedBytes = tempFile.lengthSync();
     if (decompressedBytes != PackManifest.coreExpectedBytes) {
       if (tempFile.existsSync()) tempFile.deleteSync();
-      throw StateError(
+      throw PackVerificationException(
         'Database size mismatch: expected ${PackManifest.coreExpectedBytes} bytes, got $decompressedBytes bytes',
       );
     }
 
-    // Verify temp database contents
+    // Verify temp database contents (size, SHA-256, schema, row count)
     await _verifyAndSwitchToCore(tempPath);
 
     // Atomically replace target
@@ -725,19 +766,54 @@ class PackManager extends ChangeNotifier {
   }
 
   Future<void> _verifyAndSwitchToCore(String dbPath) async {
-    final testDb = await openDatabase(dbPath, readOnly: true);
+    final file = File(dbPath);
+    Database? testDb;
     try {
+      if (!file.existsSync()) {
+        throw PackVerificationException('Core database file not found: $dbPath');
+      }
+
+      final size = file.lengthSync();
+      if (size != PackManifest.coreExpectedBytes) {
+        throw PackVerificationException(
+          'Database size mismatch: expected ${PackManifest.coreExpectedBytes} bytes, got $size bytes',
+        );
+      }
+
+      final fileSha = await _computeFileSha256(file);
+      if (fileSha != PackManifest.coreSha256.toLowerCase()) {
+        throw PackVerificationException(
+          'SHA-256 checksum mismatch: expected ${PackManifest.coreSha256}, got $fileSha',
+        );
+      }
+
+      testDb = await openDatabase(dbPath, readOnly: true);
       final missing = await verifyRequiredTables(testDb, packName: PackManifest.coreId);
       if (missing.isNotEmpty) {
-        throw StateError('Invalid Core database: missing required tables ($missing)');
+        throw PackVerificationException(
+          'Invalid Core database: missing required tables ($missing)',
+        );
       }
       final result = await testDb.rawQuery('SELECT count(*) as count FROM headwords');
       final count = Sqflite.firstIntValue(result) ?? 0;
       if (count < 5000) {
-        throw StateError('Invalid Core database: headwords count too low ($count)');
+        throw PackVerificationException(
+          'Invalid Core database: headwords count too low ($count)',
+        );
       }
+    } catch (_) {
+      if (testDb != null && testDb.isOpen) {
+        await testDb.close();
+        testDb = null;
+      }
+      if (file.existsSync()) {
+        file.deleteSync();
+      }
+      rethrow;
     } finally {
-      await testDb.close();
+      if (testDb != null && testDb.isOpen) {
+        await testDb.close();
+      }
     }
   }
 

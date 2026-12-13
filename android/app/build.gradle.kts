@@ -1,5 +1,6 @@
 import java.io.FileInputStream
 import java.util.Properties
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -9,9 +10,32 @@ plugins {
 
 val keystorePropertiesFile = File(System.getProperty("user.home"), ".keystores/palidict/key.properties")
 val keystoreProperties = Properties()
+val allowDebugSigningForRelease =
+    (project.findProperty("allowDebugSigningForRelease") as String?)?.toBoolean() == true
 if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { stream ->
         keystoreProperties.load(stream)
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val releaseArtifactTasks = setOf(
+        "assembleRelease",
+        "bundleRelease",
+        "packageRelease",
+        "packageReleaseBundle",
+        "signReleaseBundle",
+        "validateSigningRelease",
+    )
+    val isReleaseTaskRequested = allTasks.any { task ->
+        task.name in releaseArtifactTasks
+    }
+    if (isReleaseTaskRequested && !keystorePropertiesFile.exists() && !allowDebugSigningForRelease) {
+        throw GradleException(
+            "Release keystore not found at ${keystorePropertiesFile.path}. " +
+                "Configure key.properties for release signing, or pass " +
+                "-PallowDebugSigningForRelease=true for an explicitly debug-signed release build."
+        )
     }
 }
 
@@ -53,10 +77,10 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                keystorePropertiesFile.exists() -> signingConfigs.getByName("release")
+                allowDebugSigningForRelease -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
     }
