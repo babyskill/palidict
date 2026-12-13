@@ -19,8 +19,16 @@ if (keystorePropertiesFile.exists()) {
 }
 
 gradle.taskGraph.whenReady {
+    val releaseArtifactTasks = setOf(
+        "assembleRelease",
+        "bundleRelease",
+        "packageRelease",
+        "packageReleaseBundle",
+        "signReleaseBundle",
+        "validateSigningRelease",
+    )
     val isReleaseTaskRequested = allTasks.any { task ->
-        task.name.contains("Release", ignoreCase = true)
+        task.name in releaseArtifactTasks
     }
     if (isReleaseTaskRequested && !keystorePropertiesFile.exists() && !allowDebugSigningForRelease) {
         throw GradleException(
